@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>CoPilot AI</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Outfit:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#05080c; --s1:#0d1520; --s2:#111c2a;
+  --b1:#1a2d42; --b2:#243d58;
+  --cy:#00d4ff; --cd:rgba(0,212,255,.1); --cg:rgba(0,212,255,.22);
+  --gr:#00e5a0; --gd:rgba(0,229,160,.1);
+  --pu:#9b6dff; --am:#ffb938; --re:#ff5757;
+  --t1:#dde8f4; --t2:#7a96b2; --t3:#3d5570;
+  --mo:'JetBrains Mono',monospace; --sa:'Outfit',sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bg)}
+body{font-family:var(--sa);color:var(--t1);display:flex;flex-direction:column;height:100dvh}
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:linear-gradient(rgba(0,212,255,.02) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(0,212,255,.02) 1px,transparent 1px);
+  background-size:36px 36px}
+.orb{position:fixed;border-radius:50%;filter:blur(100px);pointer-events:none;z-index:0;transition:all 1.5s}
+.oa{width:500px;height:500px;background:rgba(0,212,255,.04);top:-200px;right:-200px}
+.ob{width:400px;height:400px;background:rgba(155,109,255,.05);bottom:-150px;left:-150px}
+.oa.hot{background:rgba(0,212,255,.1)}
+
+#app{position:relative;z-index:1;display:flex;flex-direction:column;height:100dvh;max-width:480px;margin:0 auto;width:100%}
+
+/* HEADER */
+.hdr{flex-shrink:0;padding:12px 16px 10px;border-bottom:1px solid var(--b1);display:flex;align-items:center;justify-content:space-between;background:rgba(5,8,12,.96);backdrop-filter:blur(20px)}
+.logo{display:flex;align-items:center;gap:9px}
+.logo-ic{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--cy),var(--pu));display:flex;align-items:center;justify-content:center;font-size:17px;box-shadow:0 0 18px rgba(0,212,255,.2)}
+.logo-nm{font-size:17px;font-weight:900;letter-spacing:-.5px}
+.logo-nm span{color:var(--cy)}
+.hbadge{display:flex;align-items:center;gap:5px;background:var(--gd);border:1px solid rgba(0,229,160,.25);color:var(--gr);font-family:var(--mo);font-size:10px;font-weight:700;padding:4px 10px;border-radius:20px}
+.hbdot{width:6px;height:6px;border-radius:50%;background:var(--gr);animation:blink 1.5s infinite}
+
+/* NAV */
+.nav{flex-shrink:0;display:flex;padding:8px 12px 4px;gap:5px;background:rgba(5,8,12,.9)}
+.nt{flex:1;padding:8px 4px;border-radius:10px;border:1px solid var(--b1);background:transparent;color:var(--t3);font-family:var(--sa);font-size:10px;font-weight:700;cursor:pointer;text-align:center;transition:all .2s;display:flex;flex-direction:column;align-items:center;gap:2px;user-select:none}
+.nt .ic{font-size:16px}
+.nt:hover{border-color:var(--b2);color:var(--t2)}
+.nt.on{background:var(--cd);border-color:rgba(0,212,255,.4);color:var(--cy)}
+
+/* CONTEXT BAR */
+.ctxbar{flex-shrink:0;margin:6px 12px 4px;background:var(--s1);border:1px solid var(--b1);border-radius:11px;padding:8px 12px;display:flex;align-items:center;gap:7px}
+.crole{color:var(--cy);font-weight:700;font-size:12px;flex:1;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cbdg{font-size:10px;font-family:var(--mo);padding:2px 7px;border-radius:5px;border:1px solid var(--b1);color:var(--t3);white-space:nowrap}
+.cbdg.cv{border-color:rgba(0,229,160,.35);color:var(--gr);background:var(--gd)}
+.cbdg.jd{border-color:rgba(155,109,255,.3);color:var(--pu);background:rgba(155,109,255,.07)}
+.ced{font-size:11px;cursor:pointer;color:var(--t3);border:1px solid var(--b1);padding:3px 8px;border-radius:6px;font-family:var(--mo);transition:all .2s}
+.ced:hover{border-color:var(--cy);color:var(--cy)}
+
+/* SCROLL */
+.scr{flex:1;overflow-y:auto;padding:8px 12px;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:var(--b1) transparent}
+.scr::-webkit-scrollbar{width:3px}
+.scr::-webkit-scrollbar-thumb{background:var(--b1);border-radius:2px}
+
+.pane{display:none}
+.pane.on{display:block}
+
+/* CARDS */
+.card{background:var(--s1);border:1px solid var(--b1);border-radius:15px;padding:14px;margin-bottom:10px;transition:border-color .3s,box-shadow .3s}
+.card.hot{border-color:rgba(0,212,255,.4);box-shadow:0 0 28px rgba(0,212,255,.07)}
+
+/* LISTEN CARD */
+.ct{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.clbl{font-size:10px;font-family:var(--mo);color:var(--t3);text-transform:uppercase;letter-spacing:1.5px;display:flex;align-items:center;gap:6px}
+.rdot{width:7px;height:7px;border-radius:50%;background:var(--re);box-shadow:0 0 8px var(--re);opacity:0}
+.card.hot .rdot{opacity:1;animation:blink .7s infinite}
+.ctmr{font-family:var(--mo);font-size:12px;color:var(--cy);opacity:0}
+.card.hot .ctmr{opacity:1}
+.qdsp{font-size:13.5px;line-height:1.65;color:var(--t1);font-style:italic;min-height:44px;margin-bottom:10px;word-break:break-word;white-space:pre-wrap}
+.qdsp.dim{color:var(--t3)}
+.intrim{font-size:11px;font-family:var(--mo);color:var(--t3);min-height:16px;margin-top:4px}
+
+/* WAVEFORM */
+.wf{display:flex;align-items:center;gap:2.5px;height:28px;opacity:0;transition:opacity .3s;margin-top:8px}
+.card.hot .wf{opacity:1}
+.wb{width:3px;border-radius:2px;background:var(--cy);height:4px;transition:height .08s}
+
+/* TYPE ROW */
+.trow{display:flex;gap:8px;align-items:flex-end;margin-top:10px;padding-top:10px;border-top:1px solid var(--b1)}
+.tfield{flex:1;background:var(--s2);border:1px solid var(--b1);border-radius:11px;padding:11px 13px;color:var(--t1);font-family:var(--sa);font-size:13px;outline:none;resize:none;transition:border-color .2s;min-height:48px;max-height:110px}
+.tfield:focus{border-color:rgba(0,212,255,.4)}
+.tfield::placeholder{color:var(--t3)}
+.sbtn{padding:12px 14px;border-radius:11px;border:none;background:var(--cy);color:#05080c;font-family:var(--sa);font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap;transition:all .2s;flex-shrink:0}
+.sbtn:hover{background:#00b8de}
+.sbtn:disabled{background:var(--b1);color:var(--t3);cursor:not-allowed}
+
+/* ANSWER */
+.acard{background:var(--s1);border:1px solid var(--b1);border-radius:15px;padding:14px;margin-bottom:10px;transition:border-color .3s}
+.acard.live{border-color:rgba(0,212,255,.3)}
+.act{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.albl{font-size:10px;font-family:var(--mo);color:var(--cy);text-transform:uppercase;letter-spacing:1.5px;display:flex;align-items:center;gap:6px}
+.sdot{width:6px;height:6px;border-radius:50%;background:var(--cy);opacity:0}
+.acard.live .sdot{opacity:1;animation:blink .5s infinite}
+.ameta{font-size:10px;font-family:var(--mo);color:var(--t3)}
+.ameta .fast{color:var(--gr)}
+.aempty{display:flex;flex-direction:column;align-items:center;padding:22px 0;gap:8px}
+.aempty .big{font-size:40px}
+.aempty p{color:var(--t3);font-size:11px;text-align:center;line-height:1.6;font-family:var(--mo)}
+.apt{display:flex;gap:9px;margin-bottom:9px;animation:up .2s ease forwards}
+.apn{color:var(--cy);font-family:var(--mo);font-size:10px;font-weight:700;margin-top:3px;flex-shrink:0;min-width:22px;opacity:.8}
+.aptr{color:var(--t1);font-size:13px;line-height:1.65}
+.aptr strong{color:var(--cy)}
+.aacts{display:flex;gap:7px;margin-top:12px;padding-top:11px;border-top:1px solid var(--b1)}
+.abt{flex:1;padding:9px 4px;border-radius:9px;border:1px solid var(--b1);background:transparent;color:var(--t3);font-family:var(--sa);font-size:11px;font-weight:700;cursor:pointer;text-align:center;transition:all .2s;user-select:none}
+.abt:hover{border-color:var(--cy);color:var(--cy);background:var(--cd)}
+.abt.p{background:var(--cd);border-color:rgba(0,212,255,.35);color:var(--cy)}
+
+/* MIC BTN */
+.mz{flex-shrink:0;padding:10px 12px 18px;border-top:1px solid var(--b1);background:rgba(5,8,12,.97);backdrop-filter:blur(20px)}
+.mbtn{width:100%;padding:16px;border-radius:15px;border:none;cursor:pointer;font-family:var(--sa);font-size:15px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:10px;transition:all .25s;position:relative;overflow:hidden;letter-spacing:-.3px;user-select:none}
+.mbtn.idle{background:linear-gradient(135deg,var(--cy),#0099cc);color:#05080c;box-shadow:0 8px 30px rgba(0,212,255,.28)}
+.mbtn.idle:active{transform:scale(.97)}
+.mbtn.live{background:linear-gradient(135deg,#ff4444,#cc2200);color:#fff;box-shadow:0 8px 30px rgba(255,68,68,.4);animation:lpulse 2s infinite}
+.mbtn::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.1),transparent);transform:translateX(-100%);animation:sheen 3s infinite}
+.msub{font-size:10px;font-family:var(--mo);opacity:.6;margin-top:2px;letter-spacing:0}
+
+/* SETUP PANE */
+.setup-pane{padding:24px 4px}
+.setup-logo{font-size:52px;text-align:center;margin-bottom:12px}
+.setup-title{font-size:26px;font-weight:900;letter-spacing:-1px;margin-bottom:6px;text-align:center}
+.setup-title span{color:var(--cy)}
+.setup-sub{font-size:12px;font-family:var(--mo);color:var(--t3);margin-bottom:24px;text-align:center;line-height:1.65}
+.sfl{margin-bottom:12px}
+.sfl label{font-size:10px;font-family:var(--mo);color:var(--t3);text-transform:uppercase;letter-spacing:1px;display:block;margin-bottom:5px}
+.sfl input{width:100%;background:var(--s1);border:1px solid var(--b1);border-radius:12px;padding:13px 15px;color:var(--t1);font-family:var(--sa);font-size:14px;outline:none;-webkit-appearance:none}
+.sfl input:focus{border-color:rgba(0,212,255,.5)}
+.sfl input::placeholder{color:var(--t3)}
+.sgo{width:100%;padding:15px;border-radius:13px;border:none;background:linear-gradient(135deg,var(--cy),#0099cc);color:#05080c;font-family:var(--sa);font-size:15px;font-weight:900;cursor:pointer;margin-top:4px}
+
+/* HTTPS FIX PANE */
+.fix-card{background:var(--s1);border:1px solid var(--b1);border-radius:14px;padding:16px;margin-bottom:10px}
+.fix-title{font-weight:800;font-size:14px;margin-bottom:10px}
+.fix-steps{font-size:12px;line-height:1.85;color:var(--t2);font-family:var(--mo)}
+.fix-steps strong{color:var(--t1)}
+.fix-link{display:block;margin-top:12px;padding:11px;border-radius:9px;background:var(--cd);border:1px solid rgba(0,212,255,.3);color:var(--cy);font-family:var(--mo);font-size:12px;text-align:center;text-decoration:none;font-weight:700}
+
+/* CONTEXT PANE */
+.sec{font-size:10px;font-family:var(--mo);color:var(--t3);text-transform:uppercase;letter-spacing:1.5px;margin:14px 0 8px;display:flex;align-items:center;gap:8px}
+.sec::after{content:'';flex:1;height:1px;background:var(--b1)}
+.flbl{font-size:11px;font-family:var(--mo);color:var(--t3);margin-bottom:5px;display:block}
+.fg{margin-bottom:12px}
+.fi{width:100%;background:var(--s1);border:1px solid var(--b1);border-radius:10px;padding:11px 13px;color:var(--t1);font-family:var(--sa);font-size:13px;outline:none;transition:border-color .2s;resize:none;-webkit-appearance:none}
+.fi:focus{border-color:rgba(0,212,255,.4)}
+.fi::placeholder{color:var(--t3)}
+.uz{background:var(--s1);border:1.5px dashed var(--b1);border-radius:12px;padding:18px;text-align:center;cursor:pointer;transition:all .2s}
+.uz:hover{border-color:var(--b2);background:var(--s2)}
+.uz.ok-cv{border-color:rgba(0,229,160,.4);border-style:solid;background:var(--gd)}
+.uz.ok-jd{border-color:rgba(155,109,255,.35);border-style:solid;background:rgba(155,109,255,.06)}
+.uz-ic{font-size:26px;margin-bottom:5px}
+.uz-t{font-size:13px;font-weight:700;color:var(--t1);margin-bottom:2px}
+.uz-s{font-size:10px;font-family:var(--mo);color:var(--t3)}
+.uz-s.ok{color:var(--gr)}
+.uz-s.okj{color:var(--pu)}
+.uz-rm{margin-top:8px;font-size:10px;font-family:var(--mo);color:var(--t3);cursor:pointer;text-decoration:underline}
+input[type=file]{display:none}
+.svbtn{width:100%;padding:14px;border-radius:12px;border:none;background:linear-gradient(135deg,var(--cy),#0099cc);color:#05080c;font-family:var(--sa);font-size:14px;font-weight:800;cursor:pointer;margin:4px 0 20px}
+
+/* HISTORY */
+.hi{background:var(--s1);border:1px solid var(--b1);border-radius:12px;padding:12px;margin-bottom:8px;cursor:pointer;transition:all .2s}
+.hi:hover,.hi:active{border-color:rgba(0,212,255,.3)}
+.hi-q{font-size:12px;font-weight:700;color:var(--t1);margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hi-a{font-size:11px;font-family:var(--mo);color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hi-t{font-size:10px;font-family:var(--mo);color:var(--t3);margin-top:4px;opacity:.5}
+.hempty{text-align:center;color:var(--t3);font-family:var(--mo);font-size:12px;padding:40px 0}
+.hclr{width:100%;padding:11px;border-radius:10px;border:1px solid rgba(255,87,87,.25);background:rgba(255,87,87,.06);color:var(--re);font-family:var(--sa);font-size:12px;font-weight:700;cursor:pointer;margin-top:6px}
+
+/* TOAST */
+.toast{position:fixed;bottom:88px;left:50%;transform:translateX(-50%) translateY(16px);background:var(--s2);border:1px solid var(--b2);border-radius:24px;padding:9px 18px;font-size:12px;font-family:var(--mo);color:var(--t1);white-space:nowrap;opacity:0;z-index:999;pointer-events:none;transition:all .3s cubic-bezier(.34,1.4,.64,1);box-shadow:0 8px 30px rgba(0,0,0,.4)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+@keyframes sheen{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}
+@keyframes lpulse{0%,100%{box-shadow:0 8px 30px rgba(255,68,68,.4)}50%{box-shadow:0 8px 50px rgba(255,68,68,.75)}}
+@keyframes up{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="orb oa" id="oa"></div>
+<div class="orb ob"></div>
+
+<div id="app">
+  <!-- HEADER -->
+  <div class="hdr">
+    <div class="logo">
+      <div class="logo-ic">🧠</div>
+      <div class="logo-nm">Co<span>Pilot</span></div>
+    </div>
+    <div class="hbadge"><div class="hbdot"></div><span id="stat">READY</span></div>
+  </div>
+
+  <!-- NAV -->
+  <div class="nav">
+    <div class="nt on" id="nt-listen" onclick="go('listen')"><span class="ic">🎙️</span>Listen</div>
+    <div class="nt" id="nt-context" onclick="go('context')"><span class="ic">📄</span>Context</div>
+    <div class="nt" id="nt-history" onclick="go('history')"><span class="ic">📝</span>History</div>
+    <div class="nt" id="nt-setup" onclick="go('setup')"><span class="ic">⚙️</span>Setup</div>
+    <div class="nt" id="nt-fix" onclick="go('fix')" style="color:var(--am);border-color:rgba(255,185,56,.25)"><span class="ic">🔒</span>Fix Mic</div>
+  </div>
+
+  <!-- CTX BAR -->
+  <div class="ctxbar">
+    <div class="crole" id="crole" onclick="go('context')">Tap Context to set your role</div>
+    <div class="cbdg" id="cvbdg">CV —</div>
+    <div class="cbdg" id="jdbdg">JD —</div>
+    <div class="ced" onclick="go('context')">✏️</div>
+  </div>
+
+  <!-- SCROLL -->
+  <div class="scr" id="scr">
+
+    <!-- ══ LISTEN ══ -->
+    <div class="pane on" id="pane-listen">
+
+      <!-- Listen card with type fallback -->
+      <div class="card" id="lcard">
+        <div class="ct">
+          <div class="clbl"><div class="rdot"></div><span id="clblt">READY TO LISTEN</span></div>
+          <div class="ctmr" id="ctmr">0:00</div>
+        </div>
+        <div class="qdsp dim" id="qdsp">Tap the mic — auto-detects questions and answers instantly.</div>
+        <div class="wf" id="wf"></div>
+        <div class="intrim" id="intrim"></div>
+
+        <!-- Always-visible type input -->
+        <div class="trow">
+          <textarea class="tfield" id="tq" placeholder="Or type / paste question here…" oninput="onti()" onkeydown="ontk(event)" rows="2"></textarea>
+          <button class="sbtn" id="sbtn" onclick="subTyped()" disabled>⚡</button>
+        </div>
+      </div>
+
+      <!-- Answer card -->
+      <div class="acard" id="acard">
+        <div class="act">
+          <div class="albl"><div class="sdot" id="sdot"></div><span id="alblt">AI ANSWER</span></div>
+          <div class="ameta" id="ameta"></div>
+        </div>
+        <div id="abody">
+          <div class="aempty">
+            <div class="big">🧠</div>
+            <p>Answers stream here in real-time.<br>Add your CV + JD in Context tab<br>for tailored answers.</p>
+          </div>
+        </div>
+        <div class="aacts" id="aacts" style="display:none">
+          <div class="abt" onclick="doCopy()">📋 Copy</div>
+          <div class="abt p" onclick="doRead()">🔊 Read</div>
+          <div class="abt" onclick="T('✓ Auto-saved')">💾 Save</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ SETUP ══ -->
+    <div class="pane" id="pane-setup">
+      <div class="setup-pane">
+        <div class="setup-logo">🧠</div>
+        <div class="setup-title">Co<span>Pilot</span> AI</div>
+        <div class="setup-sub">Real-time interview assistant.<br>Listens → detects → answers in &lt;1s.</div>
+        <div class="sfl">
+          <label>Anthropic API Key</label>
+          <input type="password" id="sk" placeholder="sk-ant-api03-…" autocomplete="off"/>
+        </div>
+        <div class="sfl">
+          <label>Your Role</label>
+          <input type="text" id="sr" placeholder="e.g. Senior ML Engineer"/>
+        </div>
+        <div class="sfl">
+          <label>Experience</label>
+          <input type="text" id="se" placeholder="e.g. Senior / 5 years"/>
+        </div>
+        <div class="sfl">
+          <label>Interview Type</label>
+          <input type="text" id="si" placeholder="Technical / Behavioral / System Design"/>
+        </div>
+        <button class="sgo" onclick="doSetup()">Save & Launch ⚡</button>
+      </div>
+    </div>
+
+    <!-- ══ CONTEXT ══ -->
+    <div class="pane" id="pane-context">
+      <div class="sec">CV / Resume</div>
+      <div class="fg">
+        <div class="uz" id="cvz" onclick="document.getElementById('cvf').click()">
+          <input type="file" id="cvf" accept=".txt,.md,.rtf" onchange="hFile(event,'cv')"/>
+          <div class="uz-ic" id="cvic">📄</div>
+          <div class="uz-t" id="cvt">Upload CV / Resume</div>
+          <div class="uz-s" id="cvs">.txt files work best · tap to upload</div>
+          <div class="uz-rm" id="cvrm" style="display:none" onclick="clrFile(event,'cv')">✕ Remove</div>
+        </div>
+      </div>
+      <div class="fg"><label class="flbl">Or paste CV text directly</label><textarea class="fi" id="fcv" rows="5" placeholder="Paste your full CV / resume here…"></textarea></div>
+
+      <div class="sec">Job Description</div>
+      <div class="fg">
+        <div class="uz" id="jdz" onclick="document.getElementById('jdf').click()">
+          <input type="file" id="jdf" accept=".txt,.md,.rtf" onchange="hFile(event,'jd')"/>
+          <div class="uz-ic" id="jdic">💼</div>
+          <div class="uz-t" id="jdt">Upload Job Description</div>
+          <div class="uz-s" id="jds">.txt files work best · tap to upload</div>
+          <div class="uz-rm" id="jdrm" style="display:none" onclick="clrFile(event,'jd')">✕ Remove</div>
+        </div>
+      </div>
+      <div class="fg"><label class="flbl">Or paste JD text directly</label><textarea class="fi" id="fjd" rows="5" placeholder="Paste the job description here…"></textarea></div>
+
+      <button class="svbtn" onclick="saveCtx()">Save Context ✓</button>
+    </div>
+
+    <!-- ══ HISTORY ══ -->
+    <div class="pane" id="pane-history">
+      <div id="hlist"></div>
+      <button class="hclr" id="hclrbtn" onclick="clrHist()" style="display:none">🗑 Clear All</button>
+    </div>
+
+    <!-- ══ FIX MIC ══ -->
+    <div class="pane" id="pane-fix">
+      <div class="fix-card" style="border-color:rgba(255,87,87,.25);background:rgba(255,87,87,.05);margin-top:4px">
+        <div class="fix-title" style="color:var(--re)">🔒 Why mic fails on mobile Chrome</div>
+        <div class="fix-steps">
+          Chrome on Android <strong>requires HTTPS</strong> to access the microphone.<br><br>
+          This is a hard browser security rule — it applies even if you granted mic permission in Chrome settings. The file:// protocol (opening an HTML file directly) will <strong>always</strong> be blocked.<br><br>
+          <strong>Solution: host this file on HTTPS.</strong> It takes 2 minutes and is free.
+        </div>
+      </div>
+
+      <div class="fix-card">
+        <div class="fix-title" style="color:var(--cy)">Option 1 — Netlify Drop ⚡ (easiest)</div>
+        <div class="fix-steps">
+          1. Download this HTML file<br>
+          2. Go to <strong>app.netlify.com/drop</strong> on any browser<br>
+          3. Drag &amp; drop the file onto the page<br>
+          4. Get a free HTTPS link instantly (e.g. <strong>xyz.netlify.app</strong>)<br>
+          5. Open that link in Chrome on your phone — mic works ✓
+        </div>
+        <a class="fix-link" href="https://app.netlify.com/drop" target="_blank">→ Open Netlify Drop</a>
+      </div>
+
+      <div class="fix-card">
+        <div class="fix-title" style="color:var(--pu)">Option 2 — GitHub Pages (permanent)</div>
+        <div class="fix-steps">
+          1. Go to <strong>github.com</strong> → New repository<br>
+          2. Upload this file renamed as <strong>index.html</strong><br>
+          3. Settings → Pages → Deploy from main<br>
+          4. Get permanent URL: <strong>yourname.github.io/copilot</strong>
+        </div>
+      </div>
+
+      <div class="fix-card" style="border-color:rgba(0,229,160,.2);background:var(--gd)">
+        <div class="fix-title" style="color:var(--gr)">✓ Works right now without mic</div>
+        <div class="fix-steps">
+          Use the <strong>⌨️ type box</strong> on the Listen tab — paste or type the question, tap ⚡, get a full streaming answer instantly. Just as fast, no mic needed.
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /scr -->
+
+  <!-- MIC BUTTON (listen pane only) -->
+  <div class="mz" id="mz">
+    <button class="mbtn idle" id="mbtn" onclick="togMic()">
+      <span id="mic-ic">🎙️</span>
+      <div>
+        <div id="mic-lbl">Tap to Start Listening</div>
+        <div class="msub" id="mic-sub">Auto-detects questions · answers in &lt;1s</div>
+      </div>
+    </button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ═══════════ STATE ═══════════ */
+const S={
+  key:'', cv:'', jd:'', cvN:'', jdN:'',
+  prof:{role:'', exp:'Senior', itype:'Technical'},
+  ans:'', hist:[],
+  on:false, rec:null, fin:'', sil:null,
+  secs:0, lint:null, wint:null, pane:'listen'
+};
+
+/* ═══════════ BOOT ═══════════ */
+function boot(){
+  try{
+    const d=JSON.parse(localStorage.getItem('cpa')||'{}');
+    S.key=d.key||''; S.cv=d.cv||''; S.jd=d.jd||'';
+    S.cvN=d.cvN||''; S.jdN=d.jdN||'';
+    S.prof={...S.prof,...(d.prof||{})};
+    S.hist=d.hist||[];
+  }catch(e){}
+
+  // If no key → go to setup
+  if(!S.key){ go('setup'); }
+
+  applyProf(); updBdg();
+
+  // Detect if we're on HTTPS
+  const https = location.protocol==='https:';
+  const mobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
+  if(mobile && !https){
+    // Highlight Fix Mic tab in amber
+    document.getElementById('nt-fix').style.cssText='color:var(--am);border-color:rgba(255,185,56,.4);background:rgba(255,185,56,.07)';
+  }
+}
+
+function save(){
+  localStorage.setItem('cpa', JSON.stringify({
+    key:S.key, cv:S.cv, jd:S.jd, cvN:S.cvN, jdN:S.jdN,
+    prof:S.prof, hist:S.hist.slice(0,60)
+  }));
+}
+
+function applyProf(){
+  document.getElementById('crole').textContent = S.prof.role || 'Tap Context to set your role';
+}
+
+function updBdg(){
+  const cv=document.getElementById('cvbdg');
+  const jd=document.getElementById('jdbdg');
+  cv.textContent=S.cv?'CV ✓':'CV —'; cv.className='cbdg'+(S.cv?' cv':'');
+  jd.textContent=S.jd?'JD ✓':'JD —'; jd.className='cbdg'+(S.jd?' jd':'');
+}
+
+/* ═══════════ PANES ═══════════ */
+function go(p){
+  S.pane=p;
+  ['listen','setup','context','history','fix'].forEach(x=>{
+    document.getElementById('pane-'+x)?.classList.toggle('on',x===p);
+    const nt=document.getElementById('nt-'+x);
+    if(nt) nt.classList.toggle('on',x===p);
+  });
+  document.getElementById('mz').style.display=p==='listen'?'block':'none';
+  if(p==='context') fillCtx();
+  if(p==='history') renderHist();
+  if(p==='setup')   fillSetup();
+}
+
+/* ═══════════ SETUP ═══════════ */
+function fillSetup(){
+  document.getElementById('sk').value=S.key;
+  document.getElementById('sr').value=S.prof.role;
+  document.getElementById('se').value=S.prof.exp;
+  document.getElementById('si').value=S.prof.itype;
+}
+function doSetup(){
+  const k=document.getElementById('sk').value.trim();
+  if(!k){T('⚠️ Enter your Anthropic API key');return;}
+  S.key=k;
+  S.prof.role  = document.getElementById('sr').value.trim() || S.prof.role;
+  S.prof.exp   = document.getElementById('se').value.trim() || S.prof.exp;
+  S.prof.itype = document.getElementById('si').value.trim() || S.prof.itype;
+  save(); applyProf();
+  T('✅ Saved! Tap Listen to start.'); go('listen');
+}
+document.getElementById('sk').addEventListener('keydown',e=>{if(e.key==='Enter')doSetup();});
+
+/* ═══════════ CONTEXT ═══════════ */
+function fillCtx(){
+  document.getElementById('fcv').value=S.cv;
+  document.getElementById('fjd').value=S.jd;
+  if(S.cvN) markUZ('cv',S.cvN,false);
+  if(S.jdN) markUZ('jd',S.jdN,true);
+}
+function saveCtx(){
+  const cv=document.getElementById('fcv').value.trim();
+  const jd=document.getElementById('fjd').value.trim();
+  if(cv){S.cv=cv; if(!S.cvN)S.cvN='Pasted CV';}
+  if(jd){S.jd=jd; if(!S.jdN)S.jdN='Pasted JD';}
+  save(); updBdg(); T('✅ Context saved'); go('listen');
+}
+function hFile(e,t){
+  e.stopPropagation();
+  const f=e.target.files[0]; if(!f)return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    const txt=ev.target.result;
+    if(t==='cv'){S.cv=txt;S.cvN=f.name;document.getElementById('fcv').value=txt;markUZ('cv',f.name,false);}
+    else{S.jd=txt;S.jdN=f.name;document.getElementById('fjd').value=txt;markUZ('jd',f.name,true);}
+    save(); updBdg(); T('✅ '+t.toUpperCase()+' loaded: '+f.name);
+  };
+  r.onerror=()=>T('⚠️ Could not read — paste text instead');
+  r.readAsText(f);
+}
+function markUZ(t,name,isJD){
+  document.getElementById(t+'z').className='uz '+(isJD?'ok-jd':'ok-cv');
+  document.getElementById(t+'ic').textContent=isJD?'💼':'📄';
+  document.getElementById(t+'t').textContent=name;
+  const s=document.getElementById(t+'s');
+  s.textContent=isJD?'✓ Job description loaded':'✓ CV loaded';
+  s.className='uz-s '+(isJD?'okj':'ok');
+  document.getElementById(t+'rm').style.display='inline-block';
+}
+function clrFile(e,t){
+  e.stopPropagation();
+  if(t==='cv'){S.cv='';S.cvN='';document.getElementById('fcv').value='';document.getElementById('cvf').value='';}
+  else{S.jd='';S.jdN='';document.getElementById('fjd').value='';document.getElementById('jdf').value='';}
+  document.getElementById(t+'z').className='uz';
+  document.getElementById(t+'ic').textContent=t==='cv'?'📄':'💼';
+  document.getElementById(t+'t').textContent=t==='cv'?'Upload CV / Resume':'Upload Job Description';
+  document.getElementById(t+'s').textContent='.txt files work best · tap to upload';
+  document.getElementById(t+'s').className='uz-s';
+  document.getElementById(t+'rm').style.display='none';
+  save(); updBdg(); T(t.toUpperCase()+' removed');
+}
+
+/* ═══════════ TYPE INPUT ═══════════ */
+function onti(){document.getElementById('sbtn').disabled=!document.getElementById('tq').value.trim();}
+function ontk(e){if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();subTyped();}}
+function subTyped(){
+  const q=document.getElementById('tq').value.trim(); if(!q)return;
+  document.getElementById('tq').value='';
+  document.getElementById('sbtn').disabled=true;
+  setQ('"'+q+'"',false); askClaude(q);
+}
+
+/* ═══════════ MIC ═══════════ */
+function togMic(){
+  if(!S.key){T('⚠️ Add API key in Setup');go('setup');return;}
+  // Proactive HTTPS check
+  if(location.protocol!=='https:'){
+    T('🔒 HTTPS needed for mic — see Fix Mic tab');
+    go('fix'); return;
+  }
+  S.on?stopMic():startMic();
+}
+
+function startMic(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){setQ('❌ Web Speech API not supported. Use Chrome or Edge.',true);return;}
+
+  S.on=true; S.fin=''; S.secs=0;
+  clearTimeout(S.sil);
+  document.getElementById('oa').classList.add('hot');
+  document.getElementById('lcard').classList.add('hot');
+  document.getElementById('mbtn').className='mbtn live';
+  document.getElementById('mic-ic').textContent='⏹';
+  document.getElementById('mic-lbl').textContent='Listening… tap to stop';
+  document.getElementById('mic-sub').textContent='Speak clearly — auto-answers on pause';
+  document.getElementById('clblt').textContent='LISTENING';
+  document.getElementById('stat').textContent='LIVE';
+  setQ('Listening… speak the question now.',true);
+  startWave();
+
+  S.lint=setInterval(()=>{
+    S.secs++;
+    document.getElementById('ctmr').textContent=
+      Math.floor(S.secs/60)+':'+String(S.secs%60).padStart(2,'0');
+  },1000);
+
+  const rec=new SR();
+  rec.continuous=true; rec.interimResults=true; rec.lang='en-US'; rec.maxAlternatives=1;
+  S.rec=rec;
+
+  rec.onstart=()=>{document.getElementById('intrim').textContent='Mic active — speak now…';T('🎙️ Mic active');};
+
+  rec.onresult=ev=>{
+    let interim='';
+    for(let i=ev.resultIndex;i<ev.results.length;i++){
+      const t=ev.results[i][0].transcript;
+      if(ev.results[i].isFinal)S.fin+=t+' '; else interim=t;
+    }
+    const full=(S.fin+interim).trim();
+    document.getElementById('intrim').textContent=interim?'"'+interim+'…"':'';
+    if(full.length>4)setQ('"'+full+'"',false);
+    clearTimeout(S.sil);
+    if(S.fin.trim().length>=8){
+      S.sil=setTimeout(()=>{if(S.on){const q=S.fin.trim();stopMic();askClaude(q);}},2000);
+    }
+  };
+
+  rec.onerror=ev=>{
+    stopMic();
+    const msgs={
+      'not-allowed':'Mic blocked.\n→ If on mobile, you need HTTPS — see Fix Mic tab.\n→ If on desktop, allow mic in browser settings.',
+      'no-speech':'No speech detected — is your mic muted?',
+      'audio-capture':'No microphone found.',
+      'network':'Speech API needs internet.',
+      'service-not-allowed':'HTTPS required — see Fix Mic tab.',
+    };
+    setQ('❌ '+(msgs[ev.error]||'Mic error: '+ev.error),true);
+    T('Mic error: '+ev.error);
+    if(['not-allowed','service-not-allowed'].includes(ev.error))setTimeout(()=>go('fix'),1200);
+  };
+
+  rec.onend=()=>{if(S.on){try{rec.start();}catch(e){}}};
+  try{rec.start();}catch(e){stopMic();setQ('❌ Cannot start mic: '+e.message,true);}
+}
+
+function stopMic(){
+  S.on=false;
+  clearInterval(S.lint); clearTimeout(S.sil); stopWave();
+  if(S.rec){try{S.rec.abort();}catch(e){} S.rec=null;}
+  document.getElementById('oa').classList.remove('hot');
+  document.getElementById('lcard').classList.remove('hot');
+  document.getElementById('mbtn').className='mbtn idle';
+  document.getElementById('mic-ic').textContent='🎙️';
+  document.getElementById('mic-lbl').textContent='Tap to Start Listening';
+  document.getElementById('mic-sub').textContent='Auto-detects questions · answers in <1s';
+  document.getElementById('clblt').textContent='READY TO LISTEN';
+  document.getElementById('ctmr').textContent='0:00';
+  document.getElementById('intrim').textContent='';
+  document.getElementById('stat').textContent='READY';
+}
+
+function setQ(t,dim){const el=document.getElementById('qdsp');el.textContent=t;el.className='qdsp'+(dim?' dim':'');}
+
+/* ═══════════ WAVEFORM ═══════════ */
+(()=>{const w=document.getElementById('wf');for(let i=0;i<26;i++){const b=document.createElement('div');b.className='wb';b.id='wb'+i;w.appendChild(b);}})();
+function startWave(){S.wint=setInterval(()=>{for(let i=0;i<26;i++){const b=document.getElementById('wb'+i);if(b){b.style.height=(3+Math.random()*24)+'px';b.style.opacity=.3+Math.random()*.7;}}},75);}
+function stopWave(){clearInterval(S.wint);for(let i=0;i<26;i++){const b=document.getElementById('wb'+i);if(b){b.style.height='4px';b.style.opacity='.3';}}}
+
+/* ═══════════ CLAUDE API ═══════════ */
+async function askClaude(q){
+  if(!q.trim())return;
+  if(!S.key){T('⚠️ Add API key in Setup');go('setup');return;}
+
+  S.ans='';
+  const t0=Date.now();
+  const ac=document.getElementById('acard'),ab=document.getElementById('abody'),aa=document.getElementById('aacts');
+  ac.classList.add('live');
+  document.getElementById('alblt').textContent='GENERATING…';
+  document.getElementById('ameta').innerHTML='';
+  aa.style.display='none';
+  ab.innerHTML='<div style="display:flex;align-items:center;gap:12px;padding:22px 0;justify-content:center"><div style="width:17px;height:17px;border:2px solid var(--b2);border-top-color:var(--cy);border-radius:50%;animation:spin .7s linear infinite"></div><span style="color:var(--t3);font-size:12px;font-family:var(--mo)">Thinking…</span></div>';
+
+  const cv=S.cv?'\n\n=== CANDIDATE CV/RESUME ===\n'+S.cv.slice(0,4000):'';
+  const jd=S.jd?'\n\n=== JOB DESCRIPTION ===\n'+S.jd.slice(0,3000):'';
+
+  const sys=`You are a real-time interview co-pilot for a ${S.prof.exp} ${S.prof.role||'professional'}. Interview type: ${S.prof.itype}.${cv}${jd}
+
+RULES:
+- Answer in 3-5 bullet points using • character
+- If CV/JD provided: tailor every answer to candidate's SPECIFIC experience and the role — mention actual skills, projects, tools from their CV, match JD requirements
+- Use concrete examples, numbers, technologies from their background
+- Behavioral: STAR format briefly
+- Lead with strongest point. Max 150 words. No preamble or closing — bullet points only.
+
+FORMAT:
+• [point]
+• [point]
+• [point]`;
+
+  let buf='',first=true;
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':S.key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:600,stream:true,system:sys,messages:[{role:'user',content:q}]})
+    });
+    if(!res.ok){const e=await res.json().catch(()=>({}));throw new Error(e?.error?.message||'HTTP '+res.status);}
+
+    const rdr=res.body.getReader(),dec=new TextDecoder();
+    while(true){
+      const{done,value}=await rdr.read(); if(done)break;
+      for(const line of dec.decode(value).split('\n')){
+        if(!line.startsWith('data: '))continue;
+        const raw=line.slice(6).trim(); if(raw==='[DONE]')break;
+        try{
+          const j=JSON.parse(raw);
+          if(j.type==='content_block_delta'&&j.delta?.text){
+            if(first){document.getElementById('ameta').innerHTML='⚡ <span class="fast">'+((Date.now()-t0)/1000).toFixed(1)+'s</span>';ab.innerHTML='';first=false;}
+            buf+=j.delta.text; S.ans=buf; renderAns(buf,ab,true);
+          }
+        }catch(e){}
+      }
+    }
+    ac.classList.remove('live');
+    document.getElementById('alblt').textContent='AI ANSWER';
+    renderAns(buf,ab,false); aa.style.display='flex';
+    if(buf.trim()){S.hist.unshift({q,a:buf,t:new Date().toISOString()});if(S.hist.length>60)S.hist.pop();save();}
+    setTimeout(()=>{document.getElementById('scr').scrollTop=9999;},120);
+  }catch(err){
+    ac.classList.remove('live');
+    document.getElementById('alblt').textContent='AI ANSWER';
+    ab.innerHTML='<div style="padding:8px 0;line-height:1.75"><div style="color:var(--re);font-size:13px;font-weight:700;margin-bottom:8px">⚠️ '+esc(err.message)+'</div><div style="color:var(--t3);font-size:11px;font-family:var(--mo)">• Check API key in Setup tab<br>• Ensure HTTPS (not file://) — see Fix Mic tab<br>• Check internet connection</div></div>';
+    T('⚠️ '+err.message.slice(0,48));
+  }
+}
+
+function renderAns(txt,el,streaming){
+  const lines=txt.split('\n').filter(l=>l.trim());
+  let html='',n=0;
+  for(const line of lines){
+    const t=line.trim(); if(!t)continue;
+    if(/^[•\-\*]/.test(t)){
+      n++;
+      const c=t.replace(/^[•\-\*]\s*/,'').replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\*(.+?)\*/g,'<em>$1</em>');
+      html+='<div class="apt" style="animation-delay:'+n*55+'ms"><span class="apn">'+String(n).padStart(2,'0')+'.</span><span class="aptr">'+c+'</span></div>';
+    }else{
+      html+='<div class="apt"><span class="apn"> </span><span class="aptr" style="color:var(--t3)">'+esc(t)+'</span></div>';
+    }
+  }
+  if(streaming)html+='<span style="display:inline-block;width:2px;height:13px;background:var(--cy);margin-left:4px;animation:blink .6s infinite;vertical-align:middle;border-radius:1px"></span>';
+  el.innerHTML=html||'<div style="color:var(--t3);font-size:12px;padding:8px;font-family:var(--mo)">Generating…</div>';
+}
+function esc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+/* ═══════════ ACTIONS ═══════════ */
+function doCopy(){
+  if(!S.ans){T('Nothing to copy');return;}
+  navigator.clipboard.writeText(S.ans).then(()=>T('✅ Copied!')).catch(()=>{
+    const ta=document.createElement('textarea');ta.value=S.ans;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();T('✅ Copied!');
+  });
+}
+function doRead(){
+  if(!S.ans)return;
+  if(speechSynthesis.speaking){speechSynthesis.cancel();T('⏹ Stopped');return;}
+  const u=new SpeechSynthesisUtterance(S.ans.replace(/•\s*/g,'').replace(/\d+\.\s*/g,''));
+  u.rate=.92; speechSynthesis.speak(u); T('🔊 Reading…');
+}
+
+/* ═══════════ HISTORY ═══════════ */
+function renderHist(){
+  const hl=document.getElementById('hlist'),cb=document.getElementById('hclrbtn');
+  if(!S.hist.length){hl.innerHTML='<div class="hempty">📭 No questions yet</div>';cb.style.display='none';return;}
+  cb.style.display='block';
+  hl.innerHTML=S.hist.map((it,i)=>'<div class="hi" onclick="ldHist('+i+')"><div class="hi-q">"'+esc(it.q)+'"</div><div class="hi-a">'+esc(it.a.replace(/•/g,'·').substring(0,90))+'…</div><div class="hi-t">'+ago(it.t)+'</div></div>').join('');
+}
+function ldHist(i){
+  const it=S.hist[i]; if(!it)return;
+  go('listen'); setQ('"'+it.q+'"',false); S.ans=it.a;
+  renderAns(it.a,document.getElementById('abody'),false);
+  document.getElementById('aacts').style.display='flex';
+  document.getElementById('ameta').innerHTML='📂 <span style="color:var(--t3)">history</span>';
+}
+function clrHist(){if(!confirm('Clear all history?'))return;S.hist=[];save();renderHist();T('🗑 Cleared');}
+function ago(iso){
+  const d=Date.now()-new Date(iso).getTime();
+  if(d<60000)return'just now';
+  if(d<3600000)return Math.floor(d/60000)+'m ago';
+  if(d<86400000)return Math.floor(d/3600000)+'h ago';
+  return Math.floor(d/86400000)+'d ago';
+}
+
+/* ═══════════ TOAST ═══════════ */
+let _tt;
+function T(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(_tt);_tt=setTimeout(()=>t.classList.remove('show'),2400);}
+
+boot();
+</script>
+</body>
+</html>
